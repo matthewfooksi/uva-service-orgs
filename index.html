@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UVA Service Organizations Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --uva-navy: #232D4B;
+      --uva-navy-dark: #182036;
+      --uva-orange: #E57200;
+      --uva-orange-soft: #FFF7ED;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--uva-navy) 0%, var(--uva-navy-dark) 100%);
+      color: white;
+      padding: 1.75rem 1.5rem 0 1.5rem;
+      border-bottom: 4px solid var(--uva-orange);
+    }
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+    header h1 { margin: 0 0 0.35rem 0; font-size: 1.8rem; }
+    header p { margin: 0 0 1.25rem 0; color: #CBD5E1; font-size: 0.98rem; }
+
+    .nav-tabs {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #E2E8F0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: none;
+      padding: 0.7rem 1.25rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px 10px 0 0;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: white;
+    }
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--uva-navy);
+    }
+
+    .page {
+      display: none;
+      padding: 1.5rem 0 3rem 0;
+    }
+    .page.active {
+      display: block;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+    .stat-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--uva-navy);
+      margin-top: 0.2rem;
+    }
+    .stat-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .filter-shell {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+    .search-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 260px;
+      display: flex;
+      align-items: center;
+    }
+    .search-icon {
+      position: absolute;
+      left: 0.9rem;
+      color: var(--muted);
+      pointer-events: none;
+      font-size: 0.95rem;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 0.68rem 2.3rem 0.68rem 2.45rem;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.95rem;
+      background: #F8FAFC;
+      color: var(--text);
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .search-box input:focus {
+      outline: none;
+      background: #FFFFFF;
+      border-color: var(--uva-navy);
+      box-shadow: 0 0 0 3px rgba(35, 45, 75, 0.1);
+    }
+    .clear-search {
+      position: absolute;
+      right: 0.65rem;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      display: none;
+    }
+    .clear-search:hover {
+      color: var(--text);
+      background: #E2E8F0;
+    }
+    .sort-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .sort-wrap label {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .styled-select {
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.88rem;
+      background: #F8FAFC;
+      color: var(--text);
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .styled-select:focus {
+      outline: none;
+      border-color: var(--uva-navy);
+      background: #FFFFFF;
+    }
+
+    .pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.38rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: #334155;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill-btn:hover {
+      border-color: #CBD5E1;
+      background: #F1F5F9;
+    }
+    .pill-btn.active {
+      background: var(--uva-navy);
+      color: #FFFFFF;
+      border-color: var(--uva-navy);
+    }
+    .pill-count {
+      font-size: 0.74rem;
+      padding: 0.05rem 0.42rem;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      color: inherit;
+    }
+    .pill-btn.active .pill-count {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .subfilter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.42rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: #334155;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+    .toggle-chip:hover {
+      background: #F8FAFC;
+    }
+    .toggle-chip.active {
+      background: var(--uva-orange-soft);
+      border-color: var(--uva-orange);
+      color: #9A3412;
+    }
+    .reset-btn {
+      background: none;
+      border: none;
+      color: var(--uva-orange);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.35rem 0.5rem;
+      display: none;
+    }
+    .reset-btn:hover {
+      text-decoration: underline;
+    }
+    .results-count {
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-left: auto;
+      font-weight: 600;
+    }
+
+    .org-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(345px, 1fr));
+      gap: 1rem;
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--card);
+      border: 1px dashed #CBD5E1;
+      border-radius: 12px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty-state h3 {
+      margin: 0 0 0.4rem 0;
+      color: var(--uva-navy);
+    }
+    .org-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .org-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-block;
+      background: #FFF7ED;
+      color: #C2410C;
+      border: 1px solid #FFEDD5;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+    }
+    .founded-pill {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #F1F5F9;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .org-title {
+      margin: 0 0 0.45rem 0;
+      font-size: 1.12rem;
+      color: var(--uva-navy);
+    }
+    .org-desc {
+      margin: 0 0 1rem 0;
+      font-size: 0.91rem;
+      color: #334155;
+    }
+    .org-meta {
+      border-top: 1px solid var(--border);
+      padding-top: 0.75rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+    }
+    .org-meta a {
+      color: var(--uva-orange);
+      text-decoration: none;
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .org-meta a:hover {
+      text-decoration: underline;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .panel h2 {
+      margin: 0 0 0.35rem 0;
+      font-size: 1.12rem;
+      color: var(--uva-navy);
+    }
+    .panel-sub {
+      margin: 0 0 1rem 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--uva-navy);
+      font-weight: 700;
+      background: #F8FAFC;
+    }
+    tr:hover td {
+      background: #F8FAFC;
+    }
+    .partner-note {
+      background: #FFF7ED;
+      border-left: 4px solid var(--uva-orange);
+      padding: 0.9rem 1.1rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: #431407;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>UVA Community Service Organizations Hub</h1>
+      <p>AI-verified student service organizations from Hoos Involved for students and community partners</p>
+      <div class="nav-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="directory-page" role="tab">Organization Directory</button>
+        <button class="tab-btn" data-tab="insights-page" role="tab">Partner Insights &amp; Data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="directory-page" class="page active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Verified Service Orgs</div>
+          <div class="stat-value">128</div>
+          <div class="stat-sub">Out of 199 in Service category</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Direct Email Contacts</div>
+          <div class="stat-value">126</div>
+          <div class="stat-sub">98% have listed emails</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">External Websites / Socials</div>
+          <div class="stat-value">100</div>
+          <div class="stat-sub">78% have external links</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Known Founding Years</div>
+          <div class="stat-value">128</div>
+          <div class="stat-sub">100% reported founding year</div>
+        </div>
+      </div>
+
+      <div class="filter-shell">
+        <div class="search-row">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">&#128269;</span>
+            <input type="text" id="searchInput" placeholder="Search by organization name, mission keywords, or email..." />
+            <button type="button" class="clear-search" id="clearSearchBtn" title="Clear search">&times;</button>
+          </div>
+          <div class="sort-wrap">
+            <label for="sortSelect">Sort</label>
+            <select id="sortSelect" class="styled-select">
+              <option value="NAME_ASC">Name (A &ndash; Z)</option>
+              <option value="YEAR_DESC">Newest Founded</option>
+              <option value="YEAR_ASC">Oldest Founded</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pills-row" id="focusPills" role="group" aria-label="Filter by service focus">
+          <button type="button" class="pill-btn active" data-focus="ALL">
+            All Focus Areas <span class="pill-count">128</span>
+          </button>
+          <button type="button" class="pill-btn" data-focus="Healthcare &amp; Wellness">Healthcare &amp; Wellness <span class="pill-count">32</span></button><button type="button" class="pill-btn" data-focus="Civic Engagement &amp; Advocacy">Civic Engagement &amp; Advocacy <span class="pill-count">25</span></button><button type="button" class="pill-btn" data-focus="Philanthropy &amp; Fundraising">Philanthropy &amp; Fundraising <span class="pill-count">20</span></button><button type="button" class="pill-btn" data-focus="Education &amp; Tutoring">Education &amp; Tutoring <span class="pill-count">19</span></button><button type="button" class="pill-btn" data-focus="Other / General Service">Other / General Service <span class="pill-count">15</span></button><button type="button" class="pill-btn" data-focus="Hunger, Housing &amp; Poverty">Hunger, Housing &amp; Poverty <span class="pill-count">9</span></button><button type="button" class="pill-btn" data-focus="Environment &amp; Sustainability">Environment &amp; Sustainability <span class="pill-count">6</span></button><button type="button" class="pill-btn" data-focus="Animal Welfare">Animal Welfare <span class="pill-count">2</span></button>
+        </div>
+
+        <div class="subfilter-row">
+          <select id="decadeFilter" class="styled-select" aria-label="Filter by founding decade">
+            <option value="ALL">All Founding Decades</option>
+            <option value="1900s">1900s</option><option value="1920s">1920s</option><option value="1950s">1950s</option><option value="1960s">1960s</option><option value="1970s">1970s</option><option value="1980s">1980s</option><option value="1990s">1990s</option><option value="2000s">2000s</option><option value="2010s">2010s</option><option value="2020s">2020s</option>
+          </select>
+
+          <button type="button" class="toggle-chip" id="emailToggle" aria-pressed="false">
+            &#9993; Has Email
+          </button>
+          <button type="button" class="toggle-chip" id="websiteToggle" aria-pressed="false">
+            &#127760; Has Website
+          </button>
+
+          <button type="button" class="reset-btn" id="resetFiltersBtn">Reset all filters</button>
+          <span class="results-count" id="resultsCount"></span>
+        </div>
+      </div>
+
+      <div class="org-grid" id="orgGrid"></div>
+    </section>
+
+    <section id="insights-page" class="page">
+      <div class="panel">
+        <div class="partner-note">
+          <strong>For Prospective Community Partners:</strong> Use this view to see which service focus areas have the deepest student organization capacity at UVA, how established the organizations are by founding decade, and which focus areas offer direct email and web channels for collaboration.
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="panel">
+          <h2>Organizations by Service Focus Area</h2>
+          <p class="panel-sub">Distribution of AI-verified service clubs across primary impact areas</p>
+          <canvas id="focusChart"></canvas>
+        </div>
+        <div class="panel">
+          <h2>Founding Decade Distribution</h2>
+          <p class="panel-sub">Organizational longevity across decades (where founding year is listed)</p>
+          <canvas id="decadeChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Focus Area Breakdown &amp; Partner Outreach Readiness</h2>
+        <p class="panel-sub">Compare volume, longevity, and direct contact availability across each service category</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Service Focus Area</th>
+                <th>Verified Orgs</th>
+                <th>Share</th>
+                <th>Median Founded</th>
+                <th>With Email</th>
+                <th>With Website</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Healthcare &amp; Wellness</strong></td><td>32</td><td>25.0%</td><td>2023</td><td>32</td><td>28</td></tr><tr><td><strong>Civic Engagement &amp; Advocacy</strong></td><td>25</td><td>19.5%</td><td>2021</td><td>23</td><td>18</td></tr><tr><td><strong>Philanthropy &amp; Fundraising</strong></td><td>20</td><td>15.6%</td><td>2021</td><td>20</td><td>17</td></tr><tr><td><strong>Education &amp; Tutoring</strong></td><td>19</td><td>14.8%</td><td>2021</td><td>19</td><td>12</td></tr><tr><td><strong>Other / General Service</strong></td><td>15</td><td>11.7%</td><td>2019</td><td>15</td><td>10</td></tr><tr><td><strong>Hunger, Housing &amp; Poverty</strong></td><td>9</td><td>7.0%</td><td>2018</td><td>9</td><td>7</td></tr><tr><td><strong>Environment &amp; Sustainability</strong></td><td>6</td><td>4.7%</td><td>2018</td><td>6</td><td>6</td></tr><tr><td><strong>Animal Welfare</strong></td><td>2</td><td>1.6%</td><td>2024</td><td>2</td><td>2</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ORGS = [{"website_key": "180degreesconsultingatuva", "name": "180 Degrees Consulting at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides pro-bono consulting services specifically for nonprofits and social enterprises in Charlottesville, which fits the definition of capacity-building community service.", "clean_description": "180 Degrees Consulting at UVA is a student-run consultancy that develops innovative, practical, and sustainable solutions for socially conscious organizations and nonprofits in the greater Charlottesville area.", "founding_year": 2019, "service_focus": "Other / General Service", "contact_email": "uva@180dc.org", "external_url": "https://www.180dcuva.org", "social_links": ["https://www.180dcuva.org"]}, {"website_key": "amomentofmagicatuva", "name": "A Moment of Magic at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to volunteering, fundraising, and providing social wellness programming for medically vulnerable and underserved children.", "clean_description": "A Moment of Magic at UVA is a non-profit organization that improves the quality of life for medically vulnerable and underserved children through community volunteer visits and joyful social wellness programming. Members dress up as beloved characters to bring magic, joy, and inspiration to children in need.", "founding_year": 2024, "service_focus": "Healthcare & Wellness", "contact_email": "uv@amomentofmagic.org", "external_url": "https://www.amomentofmagic.org/", "social_links": ["https://www.amomentofmagic.org/", "https://www.instagram.com/amomentofmagicatuva/"]}, {"website_key": "accessibletheatreproject", "name": "Accessible Theatre Project", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides accessible and sensory-friendly theater productions to support neurodiverse children, individuals, and their families in Charlottesville.", "clean_description": "The Accessible Theatre Project creates safe, inclusive, and sensory-friendly theater experiences for neurodiverse audience members and their families. They partner with local organizations to provide accessibility accommodations in productions throughout UVA and Charlottesville.", "founding_year": 2018, "service_focus": "Other / General Service", "contact_email": "accessibletheatreproject@gmail.com", "external_url": "https://accessibletheatreproject.wordpress.com/", "social_links": ["https://accessibletheatreproject.wordpress.com/", "https://www.instagram.com/accessibletheatreproject/"]}, {"website_key": "alphaphiomegathetachapter", "name": "Alpha Phi Omega - Theta Chapter", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Alpha Phi Omega is a dedicated service fraternity whose primary mission is providing direct community service and volunteer opportunities in Charlottesville and beyond.", "clean_description": "Alpha Phi Omega is a gender-inclusive service fraternity that organizes regular weekly and weekend community service projects for members to engage with local sites. The organization emphasizes leadership development and community impact alongside member bonding.", "founding_year": 1929, "service_focus": "Other / General Service", "contact_email": "apotheta.president@gmail.com", "external_url": null, "social_links": []}, {"website_key": "alternativespringbreak", "name": "Alternative Spring Break", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Alternative Spring Break organizes direct community service projects and year-round educational programs focused on community impact, making it a dedicated service organization.", "clean_description": "Alternative Spring Break is a student-run organization established in 1992 that conducts domestic and international service projects during spring break. It provides a year-round experience incorporating educational and cultural programs to foster service leadership and meaningful community engagement.", "founding_year": 1992, "service_focus": "Other / General Service", "contact_email": "altbreak.president@gmail.com", "external_url": "https://www.uvaalternativespringbreak.com", "social_links": ["https://www.uvaalternativespringbreak.com"]}, {"website_key": "autismallies", "name": "Autism Allies", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization engages in direct volunteering, mentorship, fundraising, and awareness-raising for the local autism community in Charlottesville.", "clean_description": "Autism Allies connects with the autism community in Charlottesville through recurring volunteering opportunities and a structured mentorship program. Members participate in community outreach, fundraising, and awareness events to support individuals on the autism spectrum.", "founding_year": 2015, "service_focus": "Healthcare & Wellness", "contact_email": "autismalliesatuva@gmail.com", "external_url": "https://sites.google.com/view/autismalliesatuva/home?authuser=0", "social_links": ["https://sites.google.com/view/autismalliesatuva/home?authuser=0"]}, {"website_key": "bakingtherapy", "name": "Baking Therapy at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization engages in dedicated philanthropy and awareness-raising for mental health and sexual assault through its baking activities.", "clean_description": "Baking Therapy at UVA uses baking as a creative outlet to promote student well-being while fundraising and advocating for mental health and sexual assault awareness causes.", "founding_year": 2024, "service_focus": "Philanthropy & Fundraising", "contact_email": "bakingtherapyuniversityofva@gmail.com", "external_url": "https://www.instagram.com/bakingtherapyatuva?utm_source=qr", "social_links": ["https://www.instagram.com/bakingtherapyatuva?utm_source=qr"]}, {"website_key": "balletandbooksatuva", "name": "Ballet & Books at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Ballet & Books directly serves local children aged 6-9 through student-led mentoring that integrates dance and dialogic reading to reduce literacy gaps.", "clean_description": "Ballet & Books is a community service organization dedicated to reducing literacy gaps among children aged 6 to 9. Through student-led mentoring sessions, members combine dance instruction and dialogic reading to foster reading skills and creative expression.", "founding_year": 2022, "service_focus": "Education & Tutoring", "contact_email": "uva@balletandbooks.org", "external_url": null, "social_links": []}, {"website_key": "bapsbecomeaproblemsolver", "name": "Become A Problem-Solver", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides pro-bono consulting and operational problem-solving services directly to local service organizations and nonprofits.", "clean_description": "Become A Problem-Solver (BAPS) applies systems thinking and technical expertise to help local service organizations and nonprofits improve their operations through semester-long student-led projects. Open to all majors, the group partners with clients such as Madison House and FoodAssist to solve real-world logistical challenges.", "founding_year": 2024, "service_focus": "Other / General Service", "contact_email": "bapscontact@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "bestbuddiesatuva", "name": "Best Buddies at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to foster one-to-one friendships and community inclusion for adults with intellectual and developmental disabilities through structured events and programs.", "clean_description": "Best Buddies at UVA promotes inclusion and belonging by matching university students in one-to-one friendships with adults who have intellectual and developmental disabilities. The chapter hosts regular social events, game days, and outings around Charlottesville to foster meaningful relationships and community integration.", "founding_year": 1987, "service_focus": "Education & Tutoring", "contact_email": "bestbuddiesatuvapresident@gmail.com", "external_url": null, "social_links": []}, {"website_key": "biokindanalyticsatuva", "name": "Biokind Analytics at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Biokind Analytics provides pro-bono data science consulting and capacity-building for healthcare nonprofits, directly fulfilling the criteria for a true service organization.", "clean_description": "Biokind Analytics is an undergraduate organization that utilizes data science to support the missions of healthcare nonprofits. Members analyze organization-specific data to provide actionable solutions for healthcare-related causes in Virginia and beyond.", "founding_year": 2023, "service_focus": "Healthcare & Wellness", "contact_email": "uva@biokind.org", "external_url": "https://www.biokind.org", "social_links": ["https://www.biokind.org"]}, {"website_key": "biologyoutreachandinclusionprogramatuva", "name": "Biology Outreach and Inclusion Program at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to conduct science education and outreach in local public schools and the community, fulfilling the direct service and educational outreach criteria.", "clean_description": "The Biology Outreach and Inclusion Program connects UVA biology department members with local K-12 schools and the community to foster an interest in science through inquiry-based educational activities. It establishes enduring partnerships, develops outreach curricula, and supports volunteers in engaging local students.", "founding_year": 2021, "service_focus": "Education & Tutoring", "contact_email": "biooutreachprogram@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "blocktheburn", "name": "Block the Burn", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission focuses on community health outreach, education, and advocacy regarding skin cancer prevention and sun safety.", "clean_description": "Block the Burn is a student-led organization dedicated to promoting skin cancer prevention and sun safety awareness across the UVA community. They provide educational programming, awareness campaigns, partnerships with healthcare organizations, and initiatives to expand access to free sunscreen.", "founding_year": 2025, "service_focus": "Healthcare & Wellness", "contact_email": "blocktheburn.uva@gmail.com", "external_url": null, "social_links": []}, {"website_key": "blossomtogetheratuva", "name": "Blossom Together at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to sustained international philanthropy and humanitarian aid, raising hundreds of thousands of dollars for water wells, surgeries, and food packages.", "clean_description": "Blossom Together is a student-led humanitarian organization that raises charitable funds to support living standards in developing African countries through water wells, medical procedures, and food relief. The UVA-based team coordinates chapters and fundraising goals, culminating in international service expeditions.", "founding_year": 2018, "service_focus": "Hunger, Housing & Poverty", "contact_email": "uva.blossomtogether@gmail.com", "external_url": "https://theblossomtogether.org", "social_links": ["https://theblossomtogether.org", "https://www.instagram.com/blossomtogetheruva/"]}, {"website_key": "blueridgemountainrescuegroup", "name": "Blue Ridge Mountain Rescue Group", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides volunteer emergency search and rescue services directly to the community.", "clean_description": "The Blue Ridge Mountain Rescue Group is a volunteer organization dedicated to search and rescue operations. Members provide essential emergency response and search services to aid lost or distressed individuals in the region.", "founding_year": 1974, "service_focus": "Healthcare & Wellness", "contact_email": "chair@brmrg.org", "external_url": "https://brmrg.org/", "social_links": ["https://brmrg.org/"]}, {"website_key": "branch", "name": "Bringing Relief and Nurturing Change & Hope (BRANCH)", "is_true_service_org": true, "confidence_score": 9, "reasoning": "BRANCH is a dedicated humanitarian service organization focused on supporting global aid efforts, collaborating with international nonprofits, and raising awareness and resources for global crises.", "clean_description": "Bringing Relief and Nurturing Change & Hope (BRANCH) supports global humanitarian aid efforts by collaborating with international nonprofit organizations. The club works to raise awareness and resources for crises around the world.", "founding_year": 2025, "service_focus": "Philanthropy & Fundraising", "contact_email": "branchatuva@gmail.com", "external_url": "https://linktr.ee/branchatuva", "social_links": ["https://linktr.ee/branchatuva", "https://www.instagram.com/branchatuva/"]}, {"website_key": "buildinggoodnessinapril", "name": "Building Goodness in April", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is providing free home repairs and rehabilitation for low-income, elderly, and disabled individuals in the local community.", "clean_description": "Building Goodness in April repairs and rehabilitates homes for low-income, elderly, and disabled residents in Charlottesville and surrounding areas at no cost to the homeowners. The organization also undertakes other community projects to support its mission of improving living conditions for those in need.", "founding_year": 2001, "service_focus": "Hunger, Housing & Poverty", "contact_email": "bgia@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "bumprise", "name": "Bumprise", "is_true_service_org": true, "confidence_score": 9, "reasoning": "Bumprise connects Charlottesville women with pregnancy and postpartum support resources, maternal health education, and community initiatives.", "clean_description": "Bumprise hosts events to connect women in Charlottesville with support during and after pregnancy. The organization collaborates with local birth workers and providers to offer education on pregnancy, prenatal care, nutrition, and wellness, alongside student-run community initiatives.", "founding_year": 2024, "service_focus": "Healthcare & Wellness", "contact_email": "info.bumprise@gmail.com", "external_url": "https://www.bumprise.com/", "social_links": ["https://www.bumprise.com/"]}, {"website_key": "campkesematuva", "name": "Camp Kesem at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Camp Kesem is a dedicated philanthropic and humanitarian service organization that plans and operates a free summer camp for children affected by a parent's cancer.", "clean_description": "Camp Kesem at UVA organizes and operates a free, week-long summer sleepaway camp for children who have been impacted by a parent's cancer. Run entirely by students, the organization aims to provide campers with a supportive and fun environment where they can connect with peers facing similar challenges.", "founding_year": 2005, "service_focus": "Healthcare & Wellness", "contact_email": "uva@kesem.org", "external_url": null, "social_links": []}, {"website_key": "cavscare", "name": "CavsCARE", "is_true_service_org": true, "confidence_score": 10, "reasoning": "CavsCARE focuses on public health outreach and education by training the UVA community in essential, life-saving measures such as CPR, AED, and First Aid through accredited organizations.", "clean_description": "CavsCARE educates and mobilizes the UVA community in life-saving skills like CPR, AED, and First Aid through accredited organizations such as the American Red Cross and Stop The Bleed. The group aims to improve public health preparedness and emergency response capabilities on campus.", "founding_year": 2024, "service_focus": "Healthcare & Wellness", "contact_email": "cavscarecpr@gmail.com", "external_url": "https://www.instagram.com/cavscarecpr/", "social_links": ["https://www.instagram.com/cavscarecpr/"]}, {"website_key": "challahforhungeratuva", "name": "Challah for Hunger at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core purpose is recurring baking and selling of challah to raise funds and awareness for hunger relief charities.", "clean_description": "Challah for Hunger at UVA is a student-run chapter that bakes and sells challah weekly to raise funds for hunger relief organizations. Since 2011, the group has raised over $100,000, supporting both the local Blue Ridge Area Food Bank and MAZON.", "founding_year": 2011, "service_focus": "Hunger, Housing & Poverty", "contact_email": "challahatuva@gmail.com", "external_url": "https://challahatuva.org/our-mission/", "social_links": ["https://challahatuva.org/our-mission/", "https://www.instagram.com/challahatuva"]}, {"website_key": "charlottesvilleaccessproject", "name": "Charlottesville Access Project", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization directly serves underserved populations in Charlottesville by creating, updating, and distributing community resource guides and engaging in local outreach.", "clean_description": "Charlottesville Access Project (CAP) improves access to vital local community resources for underserved populations by maintaining and updating the Charlottesville Street Sheet. Members verify and expand resource listings, conduct outreach, and enhance accessibility to help connect community members with essential social, health, and human services.", "founding_year": 2024, "service_focus": "Civic Engagement & Advocacy", "contact_email": null, "external_url": null, "social_links": []}, {"website_key": "charlottesvilledebateleague", "name": "Charlottesville Debate League", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides free and accessible educational debate programs to middle and high school students in Central Virginia, fulfilling a direct community outreach and tutoring mission.", "clean_description": "The Charlottesville Debate League is a non-profit organization founded in 2013 that is dedicated to expanding free and accessible speech and debate programs for middle and high school students across Central Virginia. University of Virginia student members mentor and run these educational programs for hundreds of local youths.", "founding_year": 2013, "service_focus": "Education & Tutoring", "contact_email": "president@cvilledebate.com", "external_url": "https://www.cvilledebate.com/", "social_links": ["https://www.cvilledebate.com/"]}, {"website_key": "childadvocacyresearchandeducation", "name": "Child Advocacy Research & Education", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization engages in direct community service and legal outreach by running the Street Law program for local grade school students and conducting public-interest policy research for children's advocacy organizations.", "clean_description": "Child Advocacy Research & Education unites students around legal issues affecting children such as education, foster care, and juvenile justice. Members participate in policy research, advocacy, and run the Street Law program to educate local grade school students about their legal rights and responsibilities.", "founding_year": 2015, "service_focus": "Civic Engagement & Advocacy", "contact_email": "law_care@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "chocolatemylkmakingyoungleadersknowledgableclub", "name": "Chocolate Mylk (Making Young Leaders Knowledgable) Club", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization's core purpose is to plan, resource, and execute member-led community service initiatives in the Charlottesville area.", "clean_description": "Chocolate Mylk Club is an open forum that brings members together to discuss and plan member-led community service initiatives. The organization provides resources and a support network for members to step up as project managers and launch community service projects.", "founding_year": 2023, "service_focus": "Other / General Service", "contact_email": "chocolatemylkclub@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "cleanplateproject", "name": "Clean Plate Project", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core purpose is providing direct community service by cooking and delivering meals to families at the UVA Children's Hospital in partnership with local foundations.", "clean_description": "The Clean Plate Project is a student organization that prepares and delivers home-cooked meals to support patients and families at the UVA Children's Hospital. Through partnerships with local organizations like the Ronald McDonald House and the Yellow Door Foundation, members host weekly cooking sessions and community service initiatives.", "founding_year": 2024, "service_focus": "Healthcare & Wellness", "contact_email": "clean_plate_project@virginia.edu", "external_url": "https://www.instagram.com/cleanplateprojectuva/", "social_links": ["https://www.instagram.com/cleanplateprojectuva/"]}, {"website_key": "collegementorsforkidsatuva", "name": "College Mentors for Kids at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is providing structured weekly mentoring and campus activities for local elementary school children.", "clean_description": "College Mentors for Kids pairs UVA students with local elementary school students for weekly mentoring sessions and activities on Grounds. Mentors build long-term relationships with their 'little buddies' to inspire personal growth, confidence, and educational engagement.", "founding_year": 2014, "service_focus": "Education & Tutoring", "contact_email": "collegementors@virginia.edu", "external_url": "https://collegementors.org/", "social_links": ["https://collegementors.org/", "https://www.instagram.com/collegementorsuva/"]}, {"website_key": "commoncents", "name": "Common Cents", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization's core mission involves providing financial literacy education and workshops to both UVA undergraduates and the broader Charlottesville community, including local high schools and community college students.", "clean_description": "Common Cents is a student-run chapter of a national nonprofit focused on improving financial literacy and personal finance management skills. The organization conducts interactive workshops, lectures, and educational outreach for both UVA students and the greater Charlottesville community.", "founding_year": 2024, "service_focus": "Education & Tutoring", "contact_email": "bku8tt@virginia.edu", "external_url": "https://commoncents.org/", "social_links": ["https://commoncents.org/", "https://www.instagram.com/commoncentsuva/"]}, {"website_key": "communityconsultantsofdarden", "name": "Community Consultants of Darden", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is providing pro-bono marketing, operational, and strategic evaluation services to local non-profits and small businesses.", "clean_description": "Community Consultants of Darden (CCoD) is a student-run organization founded in 1956 that provides marketing, operational, and strategic evaluation services to local non-profit organizations and small businesses in Charlottesville. It offers hands-on consulting experience while supporting the community and local nonprofits.", "founding_year": 1956, "service_focus": "Other / General Service", "contact_email": "ccod@darden.virginia.edu", "external_url": "https://www.ccodatdarden.org/", "social_links": ["https://www.ccodatdarden.org/"]}, {"website_key": "creativecareinitiativeatuva", "name": "Creative Care Initiative at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is providing creative, emotional, and direct volunteer support to patients and healthcare workers in medical settings.", "clean_description": "Creative Care Initiative at UVA uses creative expression like art sessions, musical performances, and handmade card delivery to bring comfort and emotional support to patients, elderly residents, and healthcare workers. Members foster holistic healing and human connection through patient-centered engagement projects.", "founding_year": 2024, "service_focus": "Healthcare & Wellness", "contact_email": "creativecareinitiative@gmail.com", "external_url": "https://www.instagram.com/creativecareinitiativeatuva/", "social_links": ["https://www.instagram.com/creativecareinitiativeatuva/"]}, {"website_key": "creativerawandveryedgy", "name": "Creative, Raw, And Very Edgy", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization's primary recurring purpose is to host an annual fashion show dedicated to raising money for the Boys and Girls Club of Charlottesville, fulfilling the criteria for dedicated philanthropy and fundraising.", "clean_description": "CRAVE organizes and hosts an annual fashion show that brings students together around an interest in fashion while raising money for the Boys and Girls Club of Charlottesville. It provides a creative outlet for members while maintaining a dedicated philanthropic mission.", "founding_year": 2011, "service_focus": "Philanthropy & Fundraising", "contact_email": "official.crave.uva@gmail.com", "external_url": "https://www.facebook.com/craveatuva/", "social_links": ["https://www.facebook.com/craveatuva/"]}, {"website_key": "cube360atuva", "name": "Cube360 at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Cube360 focuses on improving healthcare accessibility and patient experience for underserved communities through community-driven innovation and healing-centered spaces.", "clean_description": "Cube360 is a student-led nonprofit organization dedicated to reducing healthcare disparities and improving patient well-being through innovative, patient-centered design. By integrating art, medicine, technology, and community collaboration, the group works to transform healthcare spaces into more welcoming environments.", "founding_year": 2024, "service_focus": "Healthcare & Wellness", "contact_email": "info@cube360.org", "external_url": "https://cube360.org", "social_links": ["https://cube360.org", "https://www.instagram.com/cube360atuva/"]}, {"website_key": "cvilletulipsstudentcohort", "name": "Cville Tulips Student Cohort", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization engages in direct community service by providing English classes, health education, and childcare for refugee women and their children.", "clean_description": "Cville Tulips Student Cohort is the student-led branch of Cville Tulips, providing English learning, community building, health education, and creative programs for Afghan and Syrian refugee women and their children. Students facilitate bi-weekly gatherings offering language classes, health workshops, and children's activities to support local refugees.", "founding_year": 2022, "service_focus": "Education & Tutoring", "contact_email": "cvilletulips@virginia.edu", "external_url": "https://www.cvilletulips.org/", "social_links": ["https://www.cvilletulips.org/"]}, {"website_key": "dearvirginia", "name": "Dear Virginia", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is direct community service focused on writing letters and cards for individuals in hospitals, nursing homes, and shelters.", "clean_description": "Dear Virginia is a student-led volunteer organization that writes heartfelt letters and cards each month for individuals in local hospitals, nursing homes, and shelters. Through partnerships with local organizations, members foster community connection and spread kindness to those in need.", "founding_year": 2026, "service_focus": "Other / General Service", "contact_email": "dearvirginiacio@gmail.com", "external_url": "https://dearvirginiacommunity.weebly.com", "social_links": ["https://dearvirginiacommunity.weebly.com"]}, {"website_key": "dementiaarttherapyalliance", "name": "Dementia Art Therapy Alliance", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization engages in direct community outreach and therapeutic service by using art to support individuals affected by dementia and their caregivers.", "clean_description": "The Dementia Art Therapy Alliance uses the therapeutic potential of art to enhance the lives of individuals with dementia and other neurodegenerative diseases. The organization fosters creativity, emotional well-being, and community connection through engaging artistic experiences for patients and caregivers.", "founding_year": 2024, "service_focus": "Healthcare & Wellness", "contact_email": "dementiaarttherapyalliance@virginia.edu", "external_url": "https://docs.google.com/document/d/1qrhwd-gkDoAo_M6fz6PtJOv0xK1c9UaWEl-FLZe9Hvw/edit?usp=sharing", "social_links": ["https://docs.google.com/document/d/1qrhwd-gkDoAo_M6fz6PtJOv0xK1c9UaWEl-FLZe9Hvw/edit?usp=sharing"]}, {"website_key": "domesticviolenceproject", "name": "Domestic Violence Project", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides direct legal pro bono service, community education, and advocacy to combat domestic violence in partnership with local legal aid and shelters.", "clean_description": "The Domestic Violence Project is a law student organization that addresses domestic violence through direct pro bono legal assistance, community education, court monitoring, and collaboration with local shelters and prosecutors' offices.", "founding_year": 2015, "service_focus": "Civic Engagement & Advocacy", "contact_email": "ukt3cv@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "enableatuva", "name": "E-NABLE at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to 3D-print and assemble free low-cost prosthetics for recipients, which constitutes direct technical aid and charitable community service.", "clean_description": "E-NABLE at UVA is a volunteer group that uses 3D-printing technology to size and assemble low-cost upper-limb prosthetics. Volunteers learn open-source design and manufacturing processes to provide these prosthetic devices to recipients for free.", "founding_year": 2023, "service_focus": "Healthcare & Wellness", "contact_email": "enableatuva@gmail.com", "external_url": "https://www.enableatuva.com/", "social_links": ["https://www.enableatuva.com/", "https://www.instagram.com/enableuva"]}, {"website_key": "enactusattheuniversityofvirginia", "name": "Enactus at the University of Virginia", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization provides pro-bono consulting and business support for local Charlottesville companies, focusing on socially responsible and minority-owned businesses to create community impact.", "clean_description": "Enactus at the University of Virginia is a McIntire-affiliated organization that provides pro-bono consulting for local businesses in Charlottesville. Members develop sustainable, socially responsible solutions to help local entrepreneurs while gaining hands-on consulting experience.", "founding_year": 1975, "service_focus": "Other / General Service", "contact_email": "enactusatuva@outlook.com", "external_url": "https://www.enactusatuva.com/", "social_links": ["https://www.enactusatuva.com/"]}, {"website_key": "extinctionclub", "name": "Extinction Club", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization actively engages in environmental advocacy, research, awareness campaigns, and community engagement to tackle biodiversity loss and promote environmental preservation.", "clean_description": "Extinction Club is an environmental advocacy group that uses research, community engagement, art, and engineering projects to address biodiversity loss and environmental degradation. The group works to raise awareness, reduce environmentally harmful practices at UVA, and encourage the community to take action in preserving nature.", "founding_year": 2018, "service_focus": "Environment & Sustainability", "contact_email": "extinctionclub@virginia.edu", "external_url": "https://extinctionclubatuva.weebly.com/", "social_links": ["https://extinctionclubatuva.weebly.com/", "https://www.instagram.com/extinctionclubatuva/"]}, {"website_key": "feelgoodatuva", "name": "FeelGood at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "FeelGood is a dedicated philanthropic organization whose primary recurring activity is making and selling grilled cheese sandwiches to raise funds and awareness for global poverty and hunger relief.", "clean_description": "FeelGood at UVA is part of a national movement that fights global poverty and hunger by hosting regular grilled cheese fundraisers. All proceeds from their events directly support charitable partner organizations like The Hunger Project.", "founding_year": 2014, "service_focus": "Philanthropy & Fundraising", "contact_email": "feelgooduva@gmail.com", "external_url": "https://www.feelgood.org", "social_links": ["https://www.feelgood.org"]}, {"website_key": "fightcanceratuva", "name": "Fight Cancer at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to year-round fundraising for the American Cancer Society and advocacy through ACS CAN, fitting the criteria for dedicated philanthropy and awareness.", "clean_description": "Fight Cancer at UVA is the university's chapter of Relay For Life, dedicated to year-round fundraising for the American Cancer Society and cancer advocacy. The organization unites the campus community through events, awareness campaigns, and a signature spring Relay event to support cancer research and patients.", "founding_year": 2003, "service_focus": "Philanthropy & Fundraising", "contact_email": "relayforlifeuva@gmail.com", "external_url": "https://secure.acsevents.org/site/TR/RelayForLife/RFLCY26SER?pg=entry&fr_id=111371", "social_links": ["https://secure.acsevents.org/site/TR/RelayForLife/RFLCY26SER?pg=entry&fr_id=111371", "https://www.instagram.com/fightcanceratuva/"]}, {"website_key": "foodassist", "name": "Food Assist", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Food Assist directly engages in community service and hunger relief by recovering surplus food and donating it to those in need.", "clean_description": "Food Assist is a UVA student group and chapter of the Food Recovery Network dedicated to combating food waste and food insecurity in Charlottesville by recovering surplus food and donating it to individuals in need.", "founding_year": 2018, "service_focus": "Hunger, Housing & Poverty", "contact_email": "uvafoodassist@gmail.com", "external_url": "https://www.uvafoodassist.com", "social_links": ["https://www.uvafoodassist.com"]}, {"website_key": "friendsofmsfatuva", "name": "Friends of MSF at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to raising awareness, advocating, and fundraising for the humanitarian medical efforts of Doctors Without Borders (MSF).", "clean_description": "Friends of MSF at UVA supports Doctors Without Borders by engaging the community in global health education, advocacy, and fundraising campaigns. They collaborate with healthcare organizations and nonprofits to promote humanitarian medicine and health equity.", "founding_year": 2019, "service_focus": "Healthcare & Wellness", "contact_email": "friendsofmsfatuva@gmail.com", "external_url": "https://www.instagram.com/friendsmsf_uva/", "social_links": ["https://www.instagram.com/friendsmsf_uva/"]}, {"website_key": "friendsofphar", "name": "Friends of PHAR", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization actively supports low-income communities and public housing residents through advocacy, grant writing, outreach, and direct collaboration with the Public Housing Association of Residents (PHAR).", "clean_description": "Friends of PHAR partners with the Public Housing Association of Residents to support low-income communities in Charlottesville through policy advocacy, public presentations, outreach, and grant writing. Students collaborate directly with community leaders to ensure local government decisions reflect the needs of public housing residents.", "founding_year": 2022, "service_focus": "Civic Engagement & Advocacy", "contact_email": "friendsofphar@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "funboticsatuva", "name": "Funbotics at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to provide hands-on robotics and STEM education camps and mentorship to middle school students, fulfilling direct educational community service.", "clean_description": "Funbotics at UVA is a student-led organization dedicated to making robotics and STEM education accessible to young learners. They design and host interactive robotics and 3D printing camps for middle school students, combining mentorship with accessible technology to inspire future innovators.", "founding_year": 2025, "service_focus": "Education & Tutoring", "contact_email": "uva.funbotics@gmail.com", "external_url": "https://www.instagram.com/funboticsatuva/", "social_links": ["https://www.instagram.com/funboticsatuva/"]}, {"website_key": "girlup", "name": "Girl Up", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Girl Up focuses primarily on sustained fundraising, advocacy, and service campaigns to support global humanitarian programs for adolescent girls.", "clean_description": "Girl Up empowers the UVA campus through education, advocacy, public service, and fundraising. As a campaign of the UN Foundation, the organization supports programs that advance girls' rights, health, and education in developing countries.", "founding_year": 2015, "service_focus": "Civic Engagement & Advocacy", "contact_email": "girlupuva@virginia.edu", "external_url": "https://www.instagram.com/girl.up.uva/", "social_links": ["https://www.instagram.com/girl.up.uva/"]}, {"website_key": "globalbrigadesatuva", "name": "Global Brigades at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Global Brigades at UVA engages in recurring international service and healthcare volunteering trips paired with sustained fundraising for global partner communities.", "clean_description": "Global Brigades at UVA is an international service organization that plans and funds healthcare clinics in partner countries to address global health inequalities. Members engage in both fundraising efforts and direct volunteer trips to support these international communities.", "founding_year": 2011, "service_focus": "Healthcare & Wellness", "contact_email": "globalbrigadesatuva@gmail.com", "external_url": "https://fundraise.globalbrigades.org/empowered/chapter/university-of-virginia-medical-brigades-chapter/brigade/university-of-virginia", "social_links": ["https://fundraise.globalbrigades.org/empowered/chapter/university-of-virginia-medical-brigades-chapter/brigade/university-of-virginia", "https://www.instagram.com/globalbrigadesatuva?igsh=bzN6YXFlZXJyaHFt"]}, {"website_key": "globalmedicalmissionsalliance", "name": "Global Medical Missions Alliance", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization engages in recurring local outreach and an annual international medical mission trip to Honduras, providing public health and clinical services.", "clean_description": "Global Medical Missions Alliance at UVA empowers future healthcare professionals through mentoring, training, and direct outreach. The organization participates in local community service and organizes an annual mission trip to Honduras focused on public health, clinics, and children's ministries.", "founding_year": 2017, "service_focus": "Healthcare & Wellness", "contact_email": "gmma_officers@virginia.edu", "external_url": "https://www.gmma7.org/", "social_links": ["https://www.gmma7.org/"]}, {"website_key": "growingforchange", "name": "Growing for Change", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Growing for Change focuses on collaborative garden design and community development to address food security and public housing constraints in Charlottesville, fulfilling direct community-impact and service criteria.", "clean_description": "Growing for Change partners with Charlottesville residents through collaborative garden design to improve access to nutritional foods, address limited space in public housing, and empower the local community. The organization aims to build positive relationships between UVA students and residents to foster a healthier and more inclusive local environment.", "founding_year": 2014, "service_focus": "Environment & Sustainability", "contact_email": "growingforchange23-24@virginia.edu", "external_url": "https://www.growingforchange.org/", "social_links": ["https://www.growingforchange.org/"]}, {"website_key": "geb", "name": "Guiding Eyes for the Blind at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is raising and sitting for service dogs in training to support visually impaired individuals through a partnership with a non-profit.", "clean_description": "Guiding Eyes for the Blind at UVA connects students with the opportunity to raise and sit for service dogs in training. The club acts as a bridge to a national non-profit, promoting independence for visually impaired individuals through animal support and advocacy.", "founding_year": 2025, "service_focus": "Other / General Service", "contact_email": "guidingeyesatuva@gmail.com", "external_url": "https://www.instagram.com/guidingeyesatuva/", "social_links": ["https://www.instagram.com/guidingeyesatuva/"]}, {"website_key": "habitatforhumanityclubattheuniversityofvirginia", "name": "Habitat for Humanity Club at the University of Virginia", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is direct community service, volunteering, and fundraising for Habitat for Humanity to support affordable housing initiatives.", "clean_description": "The Habitat for Humanity Club at the University of Virginia partners with Habitat for Humanity of Greater Charlottesville by providing volunteers for build sites and the ReStore, raising funds for local projects, and engaging in education and advocacy to support affordable housing.", "founding_year": 2018, "service_focus": "Hunger, Housing & Poverty", "contact_email": "hfhuva@gmail.com", "external_url": "https://hfhuva.wixsite.com/website", "social_links": ["https://hfhuva.wixsite.com/website"]}, {"website_key": "happykidshealthykids", "name": "Happy Kids, Healthy Kids", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization operates a structured, recurring after-school program delivering direct health and nutrition education to children in low-income schools and local community centers.", "clean_description": "Happy Kids, Healthy Kids is a volunteer organization that combats childhood obesity by running structured after-school nutrition and physical activity programs at local elementary schools and community centers. Volunteers teach children about healthy eating and exercise while providing resources to parents to support lifelong healthy habits.", "founding_year": 2018, "service_focus": "Healthcare & Wellness", "contact_email": "happykidshealthykids@virginia.edu", "external_url": "https://www.instagram.com/happykidshealthykids_uva/", "social_links": ["https://www.instagram.com/happykidshealthykids_uva/"]}, {"website_key": "healthlawassociationatuva", "name": "Health Law Association at UVA", "is_true_service_org": true, "confidence_score": 8, "reasoning": "Although primarily professional and academic, the organization explicitly participates in recurring pro bono activities with the UVA Medical Center.", "clean_description": "The Health Law Association provides a forum for students and professionals interested in health law to explore the field through speakers and seminars. Association members also engage in pro bono activities with the UVA Medical Center to advance community health.", "founding_year": 2015, "service_focus": "Healthcare & Wellness", "contact_email": "uvahealthlawassoc@gmail.com", "external_url": null, "social_links": []}, {"website_key": "hfh", "name": "Hearts for Humanity at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization's core mission explicitly centers on service, leadership, and addressing social and humanitarian needs.", "clean_description": "Hearts for Humanity at UVA cultivates a culture of compassion, leadership, and service by addressing local and global social and humanitarian needs. The group engages the University community in meaningful philanthropic and humanitarian efforts.", "founding_year": 2026, "service_focus": "Other / General Service", "contact_email": "heartsforhumanityuva@gmail.com", "external_url": null, "social_links": []}, {"website_key": "heartsforthehomelesscharlottesville", "name": "Hearts for the Homeless Charlottesville", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides direct health outreach and support services, including blood pressure screenings and care packages, to the local homeless population.", "clean_description": "Hearts for the Homeless Charlottesville contributes to the well-being of the local homeless population by providing blood pressure screenings, mental health assessments, and care packages while engaging students in community volunteering.", "founding_year": 2019, "service_focus": "Healthcare & Wellness", "contact_email": "uvaheartsforthehomeless@gmail.com", "external_url": "https://www.instagram.com/h4hcharlottesville?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==", "social_links": ["https://www.instagram.com/h4hcharlottesville?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw=="]}, {"website_key": "hoosagainsthunger", "name": "Hoos Against Hunger", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to connect UVA students with local and national organizations dedicated to fighting hunger and food insecurity.", "clean_description": "Hoos Against Hunger serves as a student hub for volunteer opportunities, connecting UVA students with Charlottesville organizations that fight food insecurity. The group meets to encourage conversations and collaboration between students and community volunteers to address hunger on local, regional, and national scales.", "founding_year": 2024, "service_focus": "Hunger, Housing & Poverty", "contact_email": "hoos.against.hunger.uva@gmail.com", "external_url": "https://www.instagram.com/hoosagainsthunger/", "social_links": ["https://www.instagram.com/hoosagainsthunger/"]}, {"website_key": "hoosfirstlook", "name": "Hoos First Look", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Hoos First Look directly mentors and guides first-generation and low-income high school students through the college admissions process, fulfilling a structured community-impact and educational outreach mission.", "clean_description": "Hoos First Look provides mentoring and programming such as essay workshops and college search panels for first-generation and low-income high school juniors navigating the college admissions process. Members help these students discover UVA and guide them through their college applications from junior year onward.", "founding_year": 2018, "service_focus": "Education & Tutoring", "contact_email": "hoosfirstlook@gmail.com", "external_url": "https://hoosfirstlook.com/", "social_links": ["https://hoosfirstlook.com/", "https://www.instagram.com/hflatuva/"]}, {"website_key": "hoosformemory", "name": "Hoos for Memory", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Hoos for Memory has a dedicated mission focused on spreading awareness and driving change for individuals affected by degenerative cognitive illnesses like Alzheimer's and Dementia.", "clean_description": "Hoos for Memory aims to spread awareness and support those afflicted with degenerative cognitive illnesses such as Alzheimer's and Dementia. The organization works to drive positive change and support for this cause.", "founding_year": 2010, "service_focus": "Healthcare & Wellness", "contact_email": "hoosformemory@virginia.edu", "external_url": "https://www.instagram.com/hoosformemory/", "social_links": ["https://www.instagram.com/hoosformemory/"]}, {"website_key": "hoosfortinyhearts", "name": "Hoos for Tiny Hearts", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization engages in recurring volunteering, fundraising, and patient community support, fulfilling the service criteria despite its secondary academic focus.", "clean_description": "Hoos for Tiny Hearts at UVA combines the academic exploration of pediatrics with direct community engagement, including volunteering, fundraising, and supporting patients. The club aims to foster empathy and provide meaningful service opportunities related to pediatric care.", "founding_year": 2025, "service_focus": "Healthcare & Wellness", "contact_email": "hoosfortinyhearts@gmail.com", "external_url": "https://www.instagram.com/hoosfortinyhearts/", "social_links": ["https://www.instagram.com/hoosfortinyhearts/"]}, {"website_key": "hoosvoteatuva", "name": "Hoos Vote at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "Hoos Vote actively promotes civic engagement, voter registration, and voter education in the student body and surrounding community, aligning with structured civic education and public-interest programs.", "clean_description": "Hoos Vote at UVA is a nonpartisan organization dedicated to civic engagement, voter registration, and voter education. The group provides educational resources and hosts outreach events to help students and community members participate in elections.", "founding_year": 2024, "service_focus": "Civic Engagement & Advocacy", "contact_email": "hoosvote@virginia.edu", "external_url": "https://www.instagram.com/hoosvoteuva/", "social_links": ["https://www.instagram.com/hoosvoteuva/"]}, {"website_key": "hoosbaking4change", "name": "HoosBaking4Change", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to recurring fundraising and philanthropy, donating 100% of net proceeds from bake sales to various charitable causes.", "clean_description": "HoosBaking4Change is a service organization that hosts weekly bake sales and community events to raise funds and awareness for different charitable causes each month. Members participate in baking, event planning, and nonprofit partnerships while ensuring adherence to food safety and allergen policies.", "founding_year": 2026, "service_focus": "Philanthropy & Fundraising", "contact_email": "hoosbaking4change@gmail.com", "external_url": "https://www.instagram.com/hoosbaking4change?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==", "social_links": ["https://www.instagram.com/hoosbaking4change?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw=="]}, {"website_key": "hoothonatuva", "name": "Hoothon at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated philanthropy and recurring fundraising for the UVA Children's Hospital.", "clean_description": "Hoothon at UVA is a student-run philanthropic organization dedicated to raising funds and awareness for the UVA Children's Hospital through community engagement and various fundraising initiatives.", "founding_year": 2010, "service_focus": "Philanthropy & Fundraising", "contact_email": "hoothonuva@gmail.com", "external_url": "https://hoothon.weebly.com/", "social_links": ["https://hoothon.weebly.com/", "https://www.instagram.com/hoothonatuva/"]}, {"website_key": "keenuva", "name": "KEEN UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "KEEN UVA provides direct community service by organizing free physical and wellness activities for youth with disabilities, supported by student volunteers.", "clean_description": "KEEN UVA empowers youth with disabilities by offering free, non-competitive physical and wellness activities through student volunteers. The organization promotes inclusion, health, and a supportive community while helping families access needed resources.", "founding_year": 2025, "service_focus": "Healthcare & Wellness", "contact_email": "keenatuva@gmail.com", "external_url": "https://www.keenusa.org/", "social_links": ["https://www.keenusa.org/", "https://www.instagram.com/keenatuva/"]}, {"website_key": "kenyaclubatuva", "name": "Kenya Club at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to recurring fundraising and advocacy to provide menstrual products and educational support for impoverished girls in Kenya.", "clean_description": "The Kenya Club at UVA hosts recurring fundraising events, such as bake sales, to support NGOs that provide menstrual products and educational opportunities for impoverished girls in Kenya. Their work aims to prevent girls from dropping out of school due to a lack of period products and helps reduce the cycle of poverty.", "founding_year": 2025, "service_focus": "Philanthropy & Fundraising", "contact_email": "kenyaclubatuva@gmail.com", "external_url": "https://www.instagram.com/kenyaclubatuva?igsh=bTlrMnl2MGk1bHp2", "social_links": ["https://www.instagram.com/kenyaclubatuva?igsh=bTlrMnl2MGk1bHp2"]}, {"website_key": "na", "name": "Kidney Disease Screening and Awareness Program at the University of Virginia", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission includes conducting free monthly kidney health screenings and community outreach in underserved Charlottesville-Albemarle areas, directly serving public health needs.", "clean_description": "The Kidney Disease Screening and Awareness Program (KDSAP) at UVA promotes kidney health by providing free screenings and educational outreach in medically underserved communities. It also offers pre-health professional development and mentorship opportunities for its student members.", "founding_year": 2022, "service_focus": "Healthcare & Wellness", "contact_email": "kdsapatuva@gmail.com", "external_url": "https://med.virginia.edu/nephrology/mission-vision/kidney-disease-screening-awareness-program/", "social_links": ["https://med.virginia.edu/nephrology/mission-vision/kidney-disease-screening-awareness-program/", "https://www.instagram.com/kdsapatuva/"]}, {"website_key": "kidsactingout", "name": "Kids Acting Out", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides direct community engagement and youth mentoring by bringing free theater production to elementary school students in Charlottesville.", "clean_description": "Kids Acting Out engages elementary-aged children in the Charlottesville community through theater production, including rehearsals, costuming, and performances. The free program aims to improve students' social well-being and academic focus by working directly with local schools.", "founding_year": 2019, "service_focus": "Education & Tutoring", "contact_email": "kao@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "latinamericanlaworganizationatuva", "name": "Latin American Law Organization at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "Although it functions partly as a professional and cultural affinity group for law students, LALO maintains a dedicated and sustained commitment to community service through the Migrant Farmworker Project, detention center visits, and regional volunteering.", "clean_description": "The Latin American Law Organization at UVA unites Latin American and Hispanic law students while promoting social equality and addressing legal issues affecting the Hispanic community. Beyond sociocultural and professional programming, members engage in sustained community service such as the Migrant Farmworker Project and Virginia detention center visits.", "founding_year": 1985, "service_focus": "Civic Engagement & Advocacy", "contact_email": "latinamericanlawuva@gmail.com", "external_url": "https://laloatuvalaw.wordpress.com/", "social_links": ["https://laloatuvalaw.wordpress.com/", "https://www.instagram.com/laloatuvalaw/", "https://www.linkedin.com/in/uva-lalo-1769a12b9/"]}, {"website_key": "latinapathwaysatuva", "name": "Latina Pathways at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to educate, advocate, and fundraise to support Latina immigrants through higher education and community development.", "clean_description": "Latina Pathways is a student-led organization dedicated to providing Latina immigrants with pathways to higher education and community development in the United States. Through education, advocacy, and fundraising, the group has raised funds and served numerous students and family members since its founding in 2021.", "founding_year": 2021, "service_focus": "Civic Engagement & Advocacy", "contact_email": "latinapathwaysatuva@gmail.com", "external_url": "https://latinapathways.wixsite.com/website", "social_links": ["https://latinapathways.wixsite.com/website"]}, {"website_key": "lead", "name": "Learning through Experimentation, Awareness and Demonstration", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides hands-on science education and classroom experiments for local elementary and middle school students.", "clean_description": "The L.E.A.D. program promotes science education and literacy by having graduate students conduct hands-on chemistry demonstrations and experiments in local elementary and middle school classrooms. Their activities are designed to align with Virginia public school science standards while also helping graduate students build communication skills.", "founding_year": 2019, "service_focus": "Education & Tutoring", "contact_email": "uvalead@gmail.com", "external_url": "https://uvalead.wixsite.com/website", "social_links": ["https://uvalead.wixsite.com/website"]}, {"website_key": "madisonhouse", "name": "Madison House", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Madison House is the primary hub for direct community service, volunteering, and mentoring for UVA students.", "clean_description": "Madison House serves as the central volunteer center for UVA students, coordinating various service programs and community partnerships to address local needs while fostering personal growth.", "founding_year": 1969, "service_focus": "Other / General Service", "contact_email": "info@madisonhouse.org", "external_url": "https://www.madisonhouse.org/", "social_links": ["https://www.madisonhouse.org/"]}, {"website_key": "magicalmomentsfoundationatuva", "name": "Magical Moments Foundation at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to philanthropy, wish-granting, and awareness for children with facial and craniofacial differences.", "clean_description": "Magical Moments Foundation at UVA is a wish-granting organization for children with craniofacial disorders. The group works to create empowering experiences, spread awareness about appearance-related stigma, and promote facial diversity.", "founding_year": 2024, "service_focus": "Philanthropy & Fundraising", "contact_email": "magicalmomentsuva@gmail.com", "external_url": "https://www.magicalmomentsfoundation.org", "social_links": ["https://www.magicalmomentsfoundation.org", "https://www.instagram.com/uva_magicalmoments/"]}, {"website_key": "medascend", "name": "MedAscend", "is_true_service_org": true, "confidence_score": 10, "reasoning": "MedAscend provides direct tutoring, mentoring, and college readiness programming for local high school students in Charlottesville, aligning with core education and youth-mentoring service missions.", "clean_description": "MedAscend is a student-led organization that partners with local high schools to provide year-long programming in academic tutoring, STEM and healthcare exposure, and college prep mentorship. Through structured pathways from 9th to 12th grade, UVA students mentor local youth to build academic skills and career confidence.", "founding_year": 2026, "service_focus": "Education & Tutoring", "contact_email": "medasc3nd@gmail.com", "external_url": "https://www.instagram.com/uvamedascend/", "social_links": ["https://www.instagram.com/uvamedascend/"]}, {"website_key": "multiplesclerosissocietyatuva", "name": "Multiple Sclerosis Society at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to raising awareness, conducting fundraisers, and supporting a humanitarian and medical cause.", "clean_description": "The Multiple Sclerosis Society at UVA is a student organization dedicated to raising awareness, organizing fundraisers, and empowering members to contribute to finding a cure for Multiple Sclerosis. They actively engage the university community to support research and advocacy for individuals affected by the condition.", "founding_year": 2017, "service_focus": "Philanthropy & Fundraising", "contact_email": "mssocietyuva@gmail.com", "external_url": "https://www.instagram.com/mssocietyuva/", "social_links": ["https://www.instagram.com/mssocietyuva/"]}, {"website_key": "naacpatuva", "name": "National Association for the Advancement of Colored People at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization engages in structured civic education, public-interest programs, and advocacy to benefit the community and advance civil rights.", "clean_description": "The NAACP Youth & College Division at UVA works to achieve equity, political rights, and social inclusion by advancing policies that expand civil rights and eliminate discrimination. The organization focuses on securing the well-being, education, and economic security of Black people and all persons of color.", "founding_year": 1909, "service_focus": "Civic Engagement & Advocacy", "contact_email": "wahoonaacp@gmail.com", "external_url": "https://naacp.org/", "social_links": ["https://naacp.org/", "https://www.instagram.com/naacpatuva/"]}, {"website_key": "nationallawyersguildatuva", "name": "National Lawyers Guild at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization engages in public-interest legal outreach and advocacy to protect civil rights and support marginalized communities in Charlottesville.", "clean_description": "The National Lawyers Guild at UVA unites law students and legal workers to use the law as an instrument for protecting human rights, civil liberties, and marginalized communities. It actively supports social justice and civil rights advocacy both at the law school and in the greater Charlottesville area.", "founding_year": 2012, "service_focus": "Civic Engagement & Advocacy", "contact_email": "nlgatuvalaw@gmail.com", "external_url": null, "social_links": []}, {"website_key": "neurotech", "name": "Neurotechnology at the University of Virginia", "is_true_service_org": true, "confidence_score": 9, "reasoning": "Although primarily academic and technical, the organization includes structured community outreach such as K-12 STEM education, Brain Awareness Week, and partnerships with hospitals and disability advocacy organizations.", "clean_description": "Neurotechnology at UVA brings together students from diverse disciplines to explore brain-computer interfaces, neuroscience, and engineering through research, hands-on technical projects, and community outreach including K-12 STEM education and hospital partnerships.", "founding_year": 2026, "service_focus": "Education & Tutoring", "contact_email": "neurotechatuva@gmail.com", "external_url": "https://neuro-tech-uva.vercel.app/", "social_links": ["https://neuro-tech-uva.vercel.app/", "https://www.instagram.com/neurotechatuva/"]}, {"website_key": "pancakesforparkinsons", "name": "Pancakes for Parkinson's", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to recurring fundraising and awareness for a specific medical research foundation through its annual charity event.", "clean_description": "Pancakes for Parkinson's raises money and awareness for the Michael J. Fox Foundation for Parkinson's research by hosting an annual free pancake breakfast on UVA's South Lawn and donating all proceeds to the foundation.", "founding_year": 2003, "service_focus": "Philanthropy & Fundraising", "contact_email": "uva.pancakes4parkinsons@gmail.com", "external_url": "https://pancakesuva.wixsite.com/p4patuva", "social_links": ["https://pancakesuva.wixsite.com/p4patuva", "https://www.instagram.com/pancakes4parkinsons?igsh=ZjVhOWM2ZzhwcjZ2&utm_source=qr", "https://www.facebook.com/pancakesatuva/"]}, {"website_key": "plushiesforpatients", "name": "Plushies for Patients", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is creating and donating handcrafted plushies and fabric items to hospital patients, which fulfills direct charitable service and philanthropy.", "clean_description": "Plushies for Patients is a fabric arts club dedicated to creating and donating handmade plushies and other items to hospital patients. Members also come together to share and learn various fabric arts skills such as crocheting, sewing, and knitting.", "founding_year": 2025, "service_focus": "Healthcare & Wellness", "contact_email": "PlushiesForPatientss@outlook.com", "external_url": "https://www.plushiesforpatients.com", "social_links": ["https://www.plushiesforpatients.com", "https://www.instagram.com/p/DIKjFk1t8mt/"]}, {"website_key": "porticoimpactfund", "name": "Portico Impact Fund", "is_true_service_org": true, "confidence_score": 8, "reasoning": "Portico Impact Fund operates as an ESG and philanthropic investment fund that mobilizes capital to support charitable and positive social change locally and globally.", "clean_description": "Portico Impact Fund is an endowment-based fund where students learn to align investments with environmental, social, and governance (ESG) values and mobilize capital for positive impact. Originally a for-profit investment club established in 2012, it transitioned to a philanthropic investment model in 2022.", "founding_year": 2012, "service_focus": "Philanthropy & Fundraising", "contact_email": "porticoimpact@gmail.com", "external_url": "https://www.porticoimpactfund.com", "social_links": ["https://www.porticoimpactfund.com"]}, {"website_key": "publicinterestlawassociation", "name": "Public Interest Law Association", "is_true_service_org": true, "confidence_score": 9, "reasoning": "PILA raises funds and distributes grants to support law students working in low-paying public sector and non-profit jobs, directly contributing to public interest legal service.", "clean_description": "The Public Interest Law Association promotes public interest law at the UVA School of Law by hosting networking events and raising funds through an annual auction. These funds are used to distribute summer grants to law students working in unpaid or low-paying public sector positions.", "founding_year": 1991, "service_focus": "Civic Engagement & Advocacy", "contact_email": "pilaatuva@gmail.com", "external_url": "https://pilaatuva.wixsite.com/public-interest-law", "social_links": ["https://pilaatuva.wixsite.com/public-interest-law"]}, {"website_key": "remoncampusatuva", "name": "Rem on Campus at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Rem on Campus provides pro-bono consulting and support services specifically for small businesses and non-profits, fulfilling the criteria for capacity-building service.", "clean_description": "Rem on Campus is the undergraduate chapter of Rem and Company, a national social impact initiative that provides pro-bono consulting and support to female and minority-owned small businesses and non-profits. The organization offers students professional development while helping them actively support and uplift their local business community.", "founding_year": 2020, "service_focus": "Other / General Service", "contact_email": "uvarem@gmail.com", "external_url": "https://www.remandcompany.com/remoncampus", "social_links": ["https://www.remandcompany.com/remoncampus"]}, {"website_key": "rjatuva", "name": "Restorative Justice at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Restorative Justice at UVA trains students to serve as facilitators for youth-serving organizations and schools in Charlottesville, directly addressing community needs through structured restorative practices and mentoring.", "clean_description": "Restorative Justice at UVA trains students to serve as restorative justice facilitators in partnership with local Charlottesville schools and youth organizations. Members learn to lead community-building circles and guide young people through conflict resolution to promote accountability and repair relationships.", "founding_year": 2025, "service_focus": "Civic Engagement & Advocacy", "contact_email": "restorativejusticeatuva@gmail.com", "external_url": "https://www.instagram.com/rj.at.uva/?hl=en", "social_links": ["https://www.instagram.com/rj.at.uva/?hl=en"]}, {"website_key": "risetogether", "name": "Rise Together", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is direct community service focused on mentoring and tutoring local first-generation and low-income students to help them achieve postsecondary education.", "clean_description": "Rise Together is a UVA student-led nonprofit that trains university students to serve as mentors and tutors for local first-generation and low-income middle and high school students. The organization aims to lessen barriers to postsecondary education and equip students with the skills needed to thrive in college.", "founding_year": 2017, "service_focus": "Education & Tutoring", "contact_email": "risetogetheruva@virginia.edu", "external_url": "https://www.risetogethermentor.org/", "social_links": ["https://www.risetogethermentor.org/"]}, {"website_key": "scanatuva", "name": "Save the Children Action Network at the University of Virginia", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to political advocacy, awareness, and campaigns supporting children's rights, education, and health globally.", "clean_description": "SCAN at UVA is a student-led advocacy group focused on children's rights, education, and health. Members engage in campaigns, petitions, voter education, and outreach to influence policy and drive community impact.", "founding_year": 2024, "service_focus": "Civic Engagement & Advocacy", "contact_email": "scanatuva@virginia.edu", "external_url": "https://www.instagram.com/scanatuva/", "social_links": ["https://www.instagram.com/scanatuva/"]}, {"website_key": "shoes4hope", "name": "Shoes 4 Hope", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Shoes 4 Hope focuses on dedicated philanthropy, awareness, and fundraising for pediatric oncology departments through creative patient engagement and charity auctions.", "clean_description": "Shoes 4 Hope partners with companies to let pediatric cancer patients custom paint Nike Air Force Ones, which are worn by coaches during games and subsequently auctioned off to raise funds for pediatric oncology. The organization aims to increase public awareness of pediatric cancer, provide creative outlets for sick children, and support underfunded cancer research.", "founding_year": 2021, "service_focus": "Healthcare & Wellness", "contact_email": "shoes4hope.virginia@gmail.com", "external_url": "https://www.instagram.com/shoes4hopeproject/", "social_links": ["https://www.instagram.com/shoes4hopeproject/"]}, {"website_key": "simplecharityatuva", "name": "Simple Charity at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission centers on local community service, volunteering, and structured fundraising for vetted charities related to poverty and injustice.", "clean_description": "Simple Charity is a student chapter that utilizes a learn, serve, and give model to inspire students to engage in local volunteer work and raise funds for trustworthy anti-poverty charities. Members learn about solidarity with those experiencing poverty and put their mission into action through community engagement and philanthropy.", "founding_year": 2021, "service_focus": "Hunger, Housing & Poverty", "contact_email": "simplecharityuva@virginia.edu", "external_url": "https://www.instagram.com/simplecharityuva/", "social_links": ["https://www.instagram.com/simplecharityuva/"]}, {"website_key": "sistersprojectperuatuva", "name": "Sisters Project Peru at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization's core mission includes sustained fundraising and support for building a sustainable medical clinic in rural Peru.", "clean_description": "Sisters Project Peru at UVA is a chapter branch dedicated to raising funds and awareness for the construction of a sustainable medical clinic in rural Huacahuasi, Peru, supporting community development through an indigenous and gender justice lens. Members also engage in educational events and social gatherings.", "founding_year": 2020, "service_focus": "Philanthropy & Fundraising", "contact_email": "sppatuva@virginia.edu", "external_url": "https://www.sistersprojectperu.org/", "social_links": ["https://www.sistersprojectperu.org/", "https://www.instagram.com/sppatuva?stkn=MTlqendlYXNuZW9kYg=="]}, {"website_key": "smilesandspatulas", "name": "Smiles & Spatulas", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core purpose is providing direct community service and mentoring to adults with intellectual and developmental disabilities through a structured cooking program.", "clean_description": "Smiles & Spatulas pairs UVA student volunteers with Charlottesville adults with intellectual and developmental disabilities for a hands-on cooking program. The initiative teaches nutrition, kitchen safety, and life skills while fostering meaningful interpersonal relationships and independence.", "founding_year": 2025, "service_focus": "Education & Tutoring", "contact_email": "smilesspatulas@gmail.com", "external_url": null, "social_links": []}, {"website_key": "soulaanstudentunion", "name": "SoulAAn Student Union", "is_true_service_org": true, "confidence_score": 9, "reasoning": "Although cultural and social elements are present, community service initiatives are explicitly part of the core mission to educate and engage the university community and beyond regarding African American history and heritage.", "clean_description": "SoulAAn Student Union celebrates and preserves the culture, heritage, and history of generational African Americans at UVA. The organization fulfills its mission through educational seminars, community service initiatives, and social events that engage the broader community.", "founding_year": 2024, "service_focus": "Civic Engagement & Advocacy", "contact_email": "UvaSoulaanstudentunion@gmail.com", "external_url": "https://www.instagram.com/soulaanstudentunion/", "social_links": ["https://www.instagram.com/soulaanstudentunion/"]}, {"website_key": "specialolympicsclubatuva", "name": "Special Olympics Club at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to connect students with individuals with intellectual disabilities through sports, fostering community inclusion and supporting Special Olympics.", "clean_description": "The Special Olympics Club at UVA connects students with and without intellectual disabilities through sports and social activities. Its goal is to build meaningful friendships, promote social inclusion, and enhance opportunities for individuals with intellectual disabilities on campus and in the community.", "founding_year": 2024, "service_focus": "Civic Engagement & Advocacy", "contact_email": "specialolympicsuva@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "steppingstone", "name": "Stepping Stone at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to support underresourced families by providing essential items like diapers and clothing, directly fulfilling a community and charitable need.", "clean_description": "Stepping Stone at UVA supports babies and toddlers from underresourced families by providing essential items such as diapers and clothing to ensure their health and well-being.", "founding_year": 2026, "service_focus": "Hunger, Housing & Poverty", "contact_email": "stepping_stone_uva@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "strivingtowardsacademicreadinessatuva", "name": "Striving Towards Academic Readiness at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "STAR directly engages in community service by providing interactive classes, academic readiness programs, and mentoring to underserved high school students.", "clean_description": "Striving Toward Academic Readiness (STAR) is a student-led initiative that fosters a love of learning in underserved high school students through interactive seminar-style classes and informal mentoring sessions taught by current UVA students.", "founding_year": 2024, "service_focus": "Education & Tutoring", "contact_email": "wgf7dd@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "studentsdemandactionatuva", "name": "Students Demand Action at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization engages in structured civic education, advocacy, and voter registration to address a major public health crisis, qualifying it as a true service and advocacy organization.", "clean_description": "Students Demand Action at UVA is the university chapter of a national network focused on fighting gun violence through student education, voter registration, and advocacy for common-sense safety solutions. The group is dedicated to promoting public safety and honoring victims of gun violence.", "founding_year": 2023, "service_focus": "Civic Engagement & Advocacy", "contact_email": "sdaatuva@gmail.com", "external_url": "https://sites.google.com/view/sdaatuva/home", "social_links": ["https://sites.google.com/view/sdaatuva/home", "https://www.instagram.com/sda_at_uva/"]}, {"website_key": "studentswhoadvanceintechnology", "name": "Students Who Advance In Technology", "is_true_service_org": true, "confidence_score": 10, "reasoning": "SWAT directly serves the community by refurbishing and distributing technology to underserved populations and partnering with local nonprofits to bridge the digital divide.", "clean_description": "Students Who Advance In Technology (SWAT) refurbishes donated computers and develops software to expand technology access for underserved communities and local nonprofits in Charlottesville. Members work on hardware repair and software development projects that bridge the digital divide and support local initiatives.", "founding_year": 2025, "service_focus": "Other / General Service", "contact_email": "swatclubuva@gmail.com", "external_url": "https://swat-club-website.vercel.app", "social_links": ["https://swat-club-website.vercel.app"]}, {"website_key": "supportingoncologiccommunitieskidsandstudents", "name": "Supporting Oncologic Communities, Kids, and Students", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to provide recurring philanthropic aid, fundraising, and care packages to patients at the Charlottesville's Children's Hospital and UVA Cancer Center.", "clean_description": "Supporting Oncologic Communities, Kids, and Students (SOCKS) aims to aid the Charlottesville's Children's Hospital and UVA Cancer Center by providing uplifting care packages, including comfy socks, and hosting fundraising events to directly impact patients and staff.", "founding_year": 2021, "service_focus": "Healthcare & Wellness", "contact_email": "socks@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "surfrideratuva", "name": "Surfrider at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization engages in dedicated environmental service through regular beach clean-ups, educational outreach for local schools, and sustainability advocacy.", "clean_description": "Surfrider at UVA is a student chapter of the Surfrider Foundation dedicated to protecting oceans and coasts through environmental service, beach clean-ups, local school education, and sustainability advocacy. The club provides a welcoming environment for students to engage in conservation efforts and explore their love for the ocean.", "founding_year": 2022, "service_focus": "Environment & Sustainability", "contact_email": "uv@clubs.surfrider.org", "external_url": "https://www.surfrider.org/pages/student-club-network#mobile-nav", "social_links": ["https://www.surfrider.org/pages/student-club-network#mobile-nav"]}, {"website_key": "takebackthenightatuva", "name": "Take Back the Night at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization engages in dedicated advocacy, awareness, survivor support, and recurring fundraising addressing sexual violence in the community.", "clean_description": "Take Back the Night at UVA focuses on preventing sexual violence through education, advocacy, bystander intervention training, and survivor support. The organization hosts educational workshops and recurring fundraising events each semester to raise awareness on and off Grounds.", "founding_year": 2019, "service_focus": "Civic Engagement & Advocacy", "contact_email": "kcr6qp@virginia.edu", "external_url": "https://takebackthenight.org/", "social_links": ["https://takebackthenight.org/", "https://www.instagram.com/tbtnuva/"]}, {"website_key": "teamhoytatuva", "name": "Team Hoyt at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "Team Hoyt at UVA directly engages in community-impact work by pairing students with disabled athletes to participate in races, promoting inclusion and raising awareness.", "clean_description": "Team Hoyt at UVA is a subsidiary of a national organization that empowers disabled youth through inclusion in races and daily life. Students act as guides and pushers to help physically and mentally disabled athletes participate in athletic events alongside community members.", "founding_year": 2025, "service_focus": "Healthcare & Wellness", "contact_email": "Teamhoytuva@gmail.com", "external_url": "https://teamhoyt.com/", "social_links": ["https://teamhoyt.com/"]}, {"website_key": "teamoneloveattheuniversityofvirginia", "name": "Team One Love at the University of Virginia", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to public awareness, educational workshops, advocacy, and fundraising to end relationship violence in honor of Yeardley Love.", "clean_description": "Team One Love at the University of Virginia is a chapter of the One Love Foundation that educates students about the warning signs of relationship violence. Members facilitate workshops, organize awareness campaigns and speaker series, and host fundraising events.", "founding_year": 2010, "service_focus": "Civic Engagement & Advocacy", "contact_email": "oneloveuva@gmail.com", "external_url": "https://www.instagram.com/oneloveatuva/", "social_links": ["https://www.instagram.com/oneloveatuva/"]}, {"website_key": "theachoostics", "name": "The AcHOOstics", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The AcHOOstics combine their a cappella performances with recurring philanthropic fundraising and direct community service, such as supporting local charities and performing at nursing homes and the UVA Children's Hospital.", "clean_description": "The AcHOOstics are UVA's only philanthropic a cappella group, combining vocal performance with recurring fundraising and community outreach for various charitable causes. They perform at numerous university and community events, donating portions of their proceeds to local organizations each semester.", "founding_year": 2015, "service_focus": "Philanthropy & Fundraising", "contact_email": "achoostics@gmail.com", "external_url": "https://www.theachoostics.com", "social_links": ["https://www.theachoostics.com", "https://www.instagram.com/theachoostics?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==", "https://www.youtube.com/@theachoostics4512"]}, {"website_key": "theallgirlsstemsocietyatuva", "name": "The All Girls STEM Society at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization engages university volunteers to lead STEM workshops and events for girls and underrepresented students, fulfilling direct community-impact and educational outreach criteria.", "clean_description": "The All Girls STEM Society promotes a passion for STEM among girls and underrepresented students by organizing interactive workshops, guest speaker series, and educational activities using student volunteers.", "founding_year": 2018, "service_focus": "Education & Tutoring", "contact_email": "allgirlsstemsocietyvirginia@gmail.com", "external_url": "https://www.allgirlsstemsociety.org/university-of-virginia.html", "social_links": ["https://www.allgirlsstemsociety.org/university-of-virginia.html", "https://www.instagram.com/agssatuva/"]}, {"website_key": "theamericanredcrossclubattheuniversityofvirginia", "name": "The American Red Cross Club at the University of Virginia", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to community service, blood drives, disaster relief, and humanitarian aid through the American Red Cross.", "clean_description": "The American Red Cross Club at UVA hosts blood drives, participates in fire safety education, supports military families, and contributes to disaster relief and international service projects. Members mobilize volunteer power and donor generosity to prevent and alleviate human suffering.", "founding_year": 2022, "service_focus": "Healthcare & Wellness", "contact_email": "redcrossuva@gmail.com", "external_url": "https://www.instagram.com/redcrossuva/", "social_links": ["https://www.instagram.com/redcrossuva/"]}, {"website_key": "thebridgestolearningclubatuva", "name": "The Bridges to Learning Club at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization provides direct educational tutoring and support to incarcerated individuals at the regional jail.", "clean_description": "The Bridges to Learning Club at UVA is a student-led organization that supports education at the Albemarle-Charlottesville Regional Jail. Members provide direct tutoring in math, reading, and writing to help incarcerated individuals achieve their GED and educational goals.", "founding_year": 2025, "service_focus": "Education & Tutoring", "contact_email": "bridgestolearningclub@gmail.com", "external_url": null, "social_links": []}, {"website_key": "thechildhoodcancerprojectatuva", "name": "The Childhood Cancer Project at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to recurring fundraising for childhood cancer research and community education.", "clean_description": "The Childhood Cancer Project at UVA organizes fundraisers to raise money for rare childhood cancer research and educates the community on treatment development. The organization also connects students with volunteering opportunities in pediatric oncology and nonprofit management.", "founding_year": 2024, "service_focus": "Philanthropy & Fundraising", "contact_email": "the_childhood_cancer_project@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "thediabeteslinkatuva", "name": "The Diabetes Link at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization actively promotes diabetes awareness, advocacy, community engagement, and fundraising for World Diabetes Day, fulfilling the service criteria.", "clean_description": "The Diabetes Link at UVA supports students with diabetes while promoting diabetes awareness and advocacy on grounds, planning events for World Diabetes Day, and engaging with the local Charlottesville diabetes community.", "founding_year": 2023, "service_focus": "Healthcare & Wellness", "contact_email": "uva@thediabeteslink.org", "external_url": "https://thediabeteslink.org/", "social_links": ["https://thediabeteslink.org/", "https://www.instagram.com/diabeteslinkuva/"]}, {"website_key": "theforgoodproject", "name": "The For Good Project", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is hands-on community service, local partnerships, and youth civic education in Charlottesville.", "clean_description": "The For Good Project at UVA engages students in hands-on service and creative community initiatives while teaching local elementary and middle school students about civic involvement. By partnering with local organizations and businesses, the group aims to address pressing community needs and foster a culture of service.", "founding_year": 2025, "service_focus": "Civic Engagement & Advocacy", "contact_email": "theforgoodproject@gmail.com", "external_url": "https://www.instagram.com/theforgoodproject/", "social_links": ["https://www.instagram.com/theforgoodproject/"]}, {"website_key": "thegordieclub", "name": "The Gordie Club", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization's core mission is peer education, community awareness, and fundraising to end hazing and substance misuse.", "clean_description": "The Gordie Club works to end hazing and substance misuse among students through peer education, open conversations, and fundraising for the Gordie Center. Inspired by the story of Gordie Bailey, the club empowers UVa students to transform campus culture and practice effective bystander intervention.", "founding_year": 2010, "service_focus": "Civic Engagement & Advocacy", "contact_email": "gorideclub@virginia.edu", "external_url": "https://www.instagram.com/gordieclubuva/", "social_links": ["https://www.instagram.com/gordieclubuva/"]}, {"website_key": "theleukemia-lymphomasociety-universityofvirginia", "name": "The Leukemia & Lymphoma Society - University of Virginia", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core purpose is dedicated to recurring fundraising, advocacy, and support for a specific charitable and medical cause, namely curing blood cancers through the Leukemia & Lymphoma Society.", "clean_description": "The Leukemia & Lymphoma Society at UVA works to fulfill the mission of LLS by raising funds, raising awareness, and providing advocacy and support to help cure blood cancers and improve patients' quality of life. The organization serves as a forum for students to engage in service, education, and philanthropic events centered on combating blood cancers.", "founding_year": 2024, "service_focus": "Philanthropy & Fundraising", "contact_email": "lls_exec@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "theloraxsociety", "name": "The Lorax Society", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization engages in direct community environmental conservation, tree planting, and advocacy to protect and improve Charlottesville's tree cover and sustainability.", "clean_description": "The Lorax Society works to curb the decline of Charlottesville's tree cover through a four-level mission plan focused on planting, conservation, advocacy, and networking. Members participate in tree planting and removal of invasive species to improve the local ecological environment.", "founding_year": 2023, "service_focus": "Environment & Sustainability", "contact_email": "theloraxsociety@virginia.edu", "external_url": "https://www.instagram.com/theloraxsociety/", "social_links": ["https://www.instagram.com/theloraxsociety/"]}, {"website_key": "theoperationsmileclubatuva", "name": "The Operation Smile Club at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to raising awareness, fundraising, and supporting global health equity through Operation Smile.", "clean_description": "The Operation Smile Club at UVA is a student-led service and advocacy organization that supports Operation Smile by raising awareness and funds for free cleft lip and palate surgeries worldwide. The club engages students in service projects to promote global health equity, leadership, and compassion.", "founding_year": 1982, "service_focus": "Healthcare & Wellness", "contact_email": "opsmileatuva@gmail.com", "external_url": "https://www.operationsmile.org/", "social_links": ["https://www.operationsmile.org/", "https://www.instagram.com/opsmileatuva/?hl=en"]}, {"website_key": "thesnoopyclub", "name": "The Snoopy Club at UVA", "is_true_service_org": true, "confidence_score": 8, "reasoning": "Although the club has social and hobby aspects centered around Snoopy, it maintains a recurring mission of volunteering at local animal shelters to raise animal awareness.", "clean_description": "The Snoopy Club brings Peanuts enthusiasts together for themed events on grounds while actively volunteering at local animal shelters to promote animal welfare and awareness.", "founding_year": 2024, "service_focus": "Animal Welfare", "contact_email": "snoopyclubuva@gmail.com", "external_url": "https://www.instagram.com/snoopyclubuva/", "social_links": ["https://www.instagram.com/snoopyclubuva/"]}, {"website_key": "students-of-mkg", "name": "The Students of Morven Kitchen Garden", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization combines sustainable food education with regular volunteer days and community service in its garden management.", "clean_description": "Morven Kitchen Garden is a student-run 1.5-acre plot that focuses on sustainable farming practices, food systems education, and community service through volunteer days and garden management.", "founding_year": 2011, "service_focus": "Environment & Sustainability", "contact_email": "students.of.MKG@gmail.com", "external_url": "https://morven.virginia.edu/mkg-student-leadership", "social_links": ["https://morven.virginia.edu/mkg-student-leadership", "https://www.instagram.com/morven_kitchengarden/"]}, {"website_key": "tomuva", "name": "TOM @ UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "TOM @ UVA directly serves individuals with disabilities by designing and creating custom assistive technology pro-bono.", "clean_description": "TOM @ UVA is an organization dedicated to designing and building assistive technology solutions for individuals with physical or mental disabilities. Members collaborate to create practical, customized devices that improve accessibility and quality of life for community members in need.", "founding_year": 2013, "service_focus": "Healthcare & Wellness", "contact_email": "tikkunolammakers.uva@gmail.com", "external_url": "https://tomglobal.org/", "social_links": ["https://tomglobal.org/"]}, {"website_key": "towardsabetterlatinamerica", "name": "Towards a Better Latin America", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization's core mission explicitly includes raising funds to aid Latin American social institutions in their improvement and development.", "clean_description": "Towards a Better Latin America works to increase cultural awareness of Latin America at UVa while dedicatedly raising funds to support and develop social institutions in Latin America.", "founding_year": 2014, "service_focus": "Philanthropy & Fundraising", "contact_email": "tblaatuva@virginia.edu", "external_url": "https://www.instagram.com/tblaatuva?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==", "social_links": ["https://www.instagram.com/tblaatuva?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw=="]}, {"website_key": "unitedmissionforreliefanddevelopmentchapteratuva", "name": "United Mission for Relief and Development Chapter at the University of Virginia", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to humanitarian aid, disaster relief, fundraising, and community awareness in partnership with a registered nonprofit.", "clean_description": "The UMR chapter at the University of Virginia supports United Mission for Relief & Development by organizing fundraisers for humanitarian programs, raising awareness about global crises, and promoting volunteerism and service initiatives. It engages students through charitable programs focused on disaster relief, medical services, and basic human needs.", "founding_year": 2025, "service_focus": "Philanthropy & Fundraising", "contact_email": "umr.uva@virginia.edu", "external_url": "https://www.instagram.com/umratuva/", "social_links": ["https://www.instagram.com/umratuva/"]}, {"website_key": "unitednationsassociationoftheusaatuva", "name": "United Nations Association of the USA at UVA", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization engages in recurring service projects, global advocacy, and community action tied to the United Nations Sustainable Development Goals.", "clean_description": "UNA-USA at UVA is a student-led chapter connecting students to global issues and the work of the United Nations. The group promotes awareness of the Sustainable Development Goals through events, service projects, and advocacy opportunities.", "founding_year": 2025, "service_focus": "Civic Engagement & Advocacy", "contact_email": "unausauva@gmail.com", "external_url": "https://una-uva.netlify.app", "social_links": ["https://una-uva.netlify.app", "https://www.instagram.com/unausauva/"]}, {"website_key": "unitednationschildrensfundatuva", "name": "United Nations Children's Fund at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to raise funds for child survival projects and educate the public on children's rights, fulfilling the criteria for dedicated philanthropy and advocacy.", "clean_description": "UNICEF at UVA is dedicated to supporting the welfare and rights of children globally and locally. The organization raises funds for international and local child survival projects and educates the community on children's rights.", "founding_year": 2021, "service_focus": "Philanthropy & Fundraising", "contact_email": "unicef@virginia.edu", "external_url": "https://www.instagram.com/unicefatuva?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==", "social_links": ["https://www.instagram.com/unicefatuva?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw=="]}, {"website_key": "uvarotaractclub", "name": "UVA Rotaract Club", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to actively contribute to the local Charlottesville and international communities through partner NGOs and member-led service projects.", "clean_description": "UVA Rotaract Club empowers students to actively contribute to the local Charlottesville community and international causes. Members partner with NGOs, launch independent service projects, and maintain professional networks with local Rotary Clubs.", "founding_year": 2016, "service_focus": "Other / General Service", "contact_email": "rotaractexec@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "virginiaalzheimersalliance", "name": "Virginia Alzheimer's Alliance", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization engages in direct volunteering with local Alzheimer's patients and recurring fundraising for Alzheimer's research and awareness.", "clean_description": "The Virginia Alzheimer's Alliance focuses on increasing disease awareness, conducting fundraising for research, and directly engaging with local nursing home and UVA Health patients through social interaction. The group aims to support patients and contribute to the broader effort to find a cure for Alzheimer's.", "founding_year": 2023, "service_focus": "Healthcare & Wellness", "contact_email": "virginiaalzheimersalliance@gmail.com", "external_url": "https://www.virginiaalzheimersalliance.com/", "social_links": ["https://www.virginiaalzheimersalliance.com/"]}, {"website_key": "virginiaanimallawsociety", "name": "Virginia Animal Law Society", "is_true_service_org": true, "confidence_score": 9, "reasoning": "VALS engages in structured advocacy and education aimed at animal welfare and rights, aligning with community-impact and public-interest service.", "clean_description": "The Virginia Animal Law Society provides a forum for education, advocacy, and scholarship dedicated to advancing animal rights and welfare. Members explore the field of animal law through speaker panels, lectures, and conferences.", "founding_year": 2009, "service_focus": "Animal Welfare", "contact_email": "vals_contact@virginia.edu", "external_url": "https://www.instagram.com/vals_uvalaw/", "social_links": ["https://www.instagram.com/vals_uvalaw/"]}, {"website_key": "vcw", "name": "Virginia Coalition for Workers", "is_true_service_org": true, "confidence_score": 9, "reasoning": "The organization actively engages in community engagement, activism, and education focused on supporting working-class individuals and the labor movement in Charlottesville.", "clean_description": "The Virginia Coalition for Workers focuses on uplifting working-class people at UVA and in Charlottesville through education, activism, and community engagement. The group aims to center labor issues and worker solidarity in everyday political conversations on grounds.", "founding_year": 2025, "service_focus": "Civic Engagement & Advocacy", "contact_email": null, "external_url": null, "social_links": []}, {"website_key": "virginiaforestryclubatuva", "name": "Virginia Forestry Club at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization engages in recurring direct community service and conservation work with local and state parks.", "clean_description": "The Virginia Forestry Club at UVA focuses on conservation, sustainability, and land management by providing hands-on community service opportunities at local and state parks. Members participate in trail maintenance, tree planting, and invasive species removal while learning proper forestry techniques.", "founding_year": 2018, "service_focus": "Environment & Sustainability", "contact_email": "virginiaforestryclub@gmail.com", "external_url": "https://www.instagram.com/virginiaforestryclub/", "social_links": ["https://www.instagram.com/virginiaforestryclub/"]}, {"website_key": "virginiaguideservice", "name": "Virginia Guide Service", "is_true_service_org": true, "confidence_score": 9, "reasoning": "Virginia Guide Service functions as a public-service-based educational organization that provides historical tours and engagement for the university and broader community.", "clean_description": "Virginia Guide Service is a student-run organization dedicated to sharing historical knowledge of the University of Virginia and Charlottesville with visitors, tourists, and students. Members research and lead historical tours that elevate diverse perspectives and lesser-known stories of the institution.", "founding_year": 1951, "service_focus": "Civic Engagement & Advocacy", "contact_email": "virginiaguideservice@gmail.com", "external_url": "https://www.instagram.com/virginiaguides/", "social_links": ["https://www.instagram.com/virginiaguides/"]}, {"website_key": "virginialawprisonproject", "name": "Virginia Law Prison Project", "is_true_service_org": true, "confidence_score": 9, "reasoning": "VLPP engages in community engagement, civic education, and pro-bono experiences focused on criminal legal reform and public advocacy.", "clean_description": "The Virginia Law Prison Project is a student organization focused on advocacy, scholarship, and community engagement regarding prison reform and abolition. It provides members and the student body with pro-bono experiences, educational events, and opportunities in public defense and civil rights.", "founding_year": 2014, "service_focus": "Civic Engagement & Advocacy", "contact_email": "uvalawvlpp@gmail.com", "external_url": "https://www.instagram.com/vlppatuvalaw/", "social_links": ["https://www.instagram.com/vlppatuvalaw/"]}, {"website_key": "virginiapolicylab", "name": "Virginia Policy Lab", "is_true_service_org": true, "confidence_score": 9, "reasoning": "Virginia Policy Lab actively collaborates with local partners to provide public policy solutions and capacity-building for community issues, fulfilling the criteria for public-interest pro-bono consulting and community impact.", "clean_description": "Virginia Policy Lab is a student-led policy think tank that collaborates with local partners to research and implement effective public policy solutions. The organization addresses community issues through structured civic engagement and policy research.", "founding_year": 2024, "service_focus": "Civic Engagement & Advocacy", "contact_email": "contact@vapolicylab.org", "external_url": "https://vapolicylab.org/", "social_links": ["https://vapolicylab.org/", "https://www.instagram.com/virginiapolicylab/", "https://www.linkedin.com/company/virginia-policy-lab/"]}, {"website_key": "warmupamericauva", "name": "Warm Up America @ UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is to create handmade blankets and items to regularly donate to local shelters and people in need.", "clean_description": "Warm Up America at UVA is a service organization where members meet weekly to crochet and knit blankets and patches. These handmade items are then donated to local shelters, such as women's shelters and homeless shelters in the Charlottesville community.", "founding_year": 2007, "service_focus": "Hunger, Housing & Poverty", "contact_email": "warmupamericaatuva@gmail.com", "external_url": "https://www.facebook.com/WarmUpAmerica/", "social_links": ["https://www.facebook.com/WarmUpAmerica/"]}, {"website_key": "yellowdooratuva", "name": "Yellow Door at UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core purpose is dedicated fundraising and community awareness for a local nonprofit supporting pediatric patients and their families.", "clean_description": "Yellow Door at UVA is a service-oriented outreach club that raises money and awareness for the Yellow Door Foundation, a local nonprofit providing long-term lodging for pediatric patients at UVA Children's. The organization coordinates directly with YDF to drive fundraising and community engagement efforts.", "founding_year": 2021, "service_focus": "Philanthropy & Fundraising", "contact_email": "yellowdoor.uva@virginia.edu", "external_url": null, "social_links": []}, {"website_key": "youtheducationandmaternalsupportassocationuva", "name": "Youth Education and Maternal Support Assocation @ UVA", "is_true_service_org": true, "confidence_score": 10, "reasoning": "The organization's core mission is dedicated to raising youth literacy rates and supporting mothers and children in need through direct service opportunities in Charlottesville and beyond.", "clean_description": "The Youth Education and Maternal Support Association (YEMSA) at UVA is dedicated to improving youth literacy and supporting mothers and children in need. It provides members with structured service opportunities in Charlottesville and beyond to fulfill its dual mission.", "founding_year": 2021, "service_focus": "Education & Tutoring", "contact_email": "yemsa.uva@gmail.com", "external_url": "https://linktr.ee/yemsa.uva?fbclid=PAAaZo-FCLqHDrLYWOPp687lH2V6VLXGqD8WkIrUxv0szbkTuU2lVNIdyTZ50_aem_AfFapP4aZemINLpqRyte9Q4W2gk3xJWTnVHwu3SYchCIFn4HLfc-55NXqlrNqzS1aAw", "social_links": ["https://linktr.ee/yemsa.uva?fbclid=PAAaZo-FCLqHDrLYWOPp687lH2V6VLXGqD8WkIrUxv0szbkTuU2lVNIdyTZ50_aem_AfFapP4aZemINLpqRyte9Q4W2gk3xJWTnVHwu3SYchCIFn4HLfc-55NXqlrNqzS1aAw", "https://www.instagram.com/yemsa.uva/"]}];
+    const FOCUS_LABELS = ["Healthcare & Wellness", "Civic Engagement & Advocacy", "Philanthropy & Fundraising", "Education & Tutoring", "Other / General Service", "Hunger, Housing & Poverty", "Environment & Sustainability", "Animal Welfare"];
+    const FOCUS_VALUES = [32, 25, 20, 19, 15, 9, 6, 2];
+    const DECADE_LABELS = ["1900s", "1920s", "1950s", "1960s", "1970s", "1980s", "1990s", "2000s", "2010s", "2020s"];
+    const DECADE_VALUES = [1, 1, 2, 1, 2, 3, 2, 6, 42, 68];
+
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const pages = document.querySelectorAll(".page");
+    let chartsInitialized = false;
+
+    function initCharts() {
+      if (chartsInitialized) return;
+      chartsInitialized = true;
+
+      new Chart(document.getElementById("focusChart"), {
+        type: "bar",
+        data: {
+          labels: FOCUS_LABELS,
+          datasets: [{
+            label: "Verified Organizations",
+            data: FOCUS_VALUES,
+            backgroundColor: "#232D4B",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      new Chart(document.getElementById("decadeChart"), {
+        type: "bar",
+        data: {
+          labels: DECADE_LABELS,
+          datasets: [{
+            label: "Organizations Founded",
+            data: DECADE_VALUES,
+            backgroundColor: "#E57200",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.getAttribute("data-tab");
+        tabButtons.forEach(b => b.classList.remove("active"));
+        pages.forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(targetId).classList.add("active");
+        if (targetId === "insights-page") {
+          initCharts();
+        }
+      });
+    });
+
+    let selectedFocus = "ALL";
+    let requireEmail = false;
+    let requireWebsite = false;
+
+    const grid = document.getElementById("orgGrid");
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const sortSelect = document.getElementById("sortSelect");
+    const decadeFilter = document.getElementById("decadeFilter");
+    const emailToggle = document.getElementById("emailToggle");
+    const websiteToggle = document.getElementById("websiteToggle");
+    const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+    const resultsCount = document.getElementById("resultsCount");
+    const focusPillButtons = document.querySelectorAll("#focusPills .pill-btn");
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function safeHref(url) {
+      if (!url) return "";
+      const trimmed = String(url).trim();
+      return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed.replace(/^\/+/, "")}`;
+    }
+
+    function getDecade(org) {
+      const yr = Number(org.founding_year);
+      if (!Number.isInteger(yr) || yr < 1819 || yr > 2026) return null;
+      return `${Math.floor(yr / 10) * 10}s`;
+    }
+
+    function updateFilterControlsUI() {
+      const hasQuery = searchInput.value.trim().length > 0;
+      clearSearchBtn.style.display = hasQuery ? "block" : "none";
+
+      const isFiltered =
+        hasQuery ||
+        selectedFocus !== "ALL" ||
+        decadeFilter.value !== "ALL" ||
+        requireEmail ||
+        requireWebsite;
+      resetFiltersBtn.style.display = isFiltered ? "inline-block" : "none";
+    }
+
+    function renderCards() {
+      updateFilterControlsUI();
+      const query = searchInput.value.trim().toLowerCase();
+      const selectedDecade = decadeFilter.value;
+      const sortMode = sortSelect.value;
+
+      const filtered = ORGS.filter(org => {
+        const focus = org.service_focus || "Other / General Service";
+        const decade = getDecade(org);
+        const extUrl = safeHref(org.external_url);
+
+        if (selectedFocus !== "ALL" && focus !== selectedFocus) return false;
+        if (selectedDecade !== "ALL" && decade !== selectedDecade) return false;
+        if (requireEmail && !org.contact_email) return false;
+        if (requireWebsite && !extUrl) return false;
+
+        if (query) {
+          const haystack = [
+            org.name,
+            org.clean_description,
+            focus,
+            org.contact_email,
+            org.founding_year
+          ].join(" ").toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortMode === "YEAR_DESC") {
+          const ay = Number(a.founding_year) || -Infinity;
+          const by = Number(b.founding_year) || -Infinity;
+          return by - ay || a.name.localeCompare(b.name);
+        }
+        if (sortMode === "YEAR_ASC") {
+          const ay = Number(a.founding_year) || Infinity;
+          const by = Number(b.founding_year) || Infinity;
+          return ay - by || a.name.localeCompare(b.name);
+        }
+        return a.name.localeCompare(b.name);
+      });
+
+      resultsCount.textContent = `Showing ${filtered.length} of ${ORGS.length} organizations`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <h3>No matching service organizations</h3>
+            <p>Try clearing your search terms or resetting the active filters.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(org => {
+        const focus = org.service_focus || "Other / General Service";
+        const hoosUrl = `https://virginia.campuslabs.com/engage/organization/${encodeURIComponent(org.website_key)}`;
+        const yearPill = org.founding_year
+          ? `<span class="founded-pill">Est. ${escapeHtml(org.founding_year)}</span>`
+          : "";
+        const extUrl = safeHref(org.external_url);
+        const extLink = extUrl
+          ? `<a href="${escapeHtml(extUrl)}" target="_blank" rel="noopener">Website ↗</a>`
+          : "";
+        const emailLink = org.contact_email
+          ? `<a href="mailto:${escapeHtml(org.contact_email)}">${escapeHtml(org.contact_email)}</a>`
+          : "";
+
+        return `
+          <article class="org-card">
+            <div>
+              <div class="card-top">
+                <span class="badge">${escapeHtml(focus)}</span>
+                ${yearPill}
+              </div>
+              <h3 class="org-title">${escapeHtml(org.name)}</h3>
+              <p class="org-desc">${escapeHtml(org.clean_description)}</p>
+            </div>
+            <div class="org-meta">
+              <a href="${hoosUrl}" target="_blank" rel="noopener">Hoos Involved ↗</a>
+              ${extLink}
+              ${emailLink}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    searchInput.addEventListener("input", renderCards);
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      searchInput.focus();
+      renderCards();
+    });
+    sortSelect.addEventListener("change", renderCards);
+    decadeFilter.addEventListener("change", renderCards);
+
+    focusPillButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        focusPillButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedFocus = btn.getAttribute("data-focus");
+        renderCards();
+      });
+    });
+
+    emailToggle.addEventListener("click", () => {
+      requireEmail = !requireEmail;
+      emailToggle.classList.toggle("active", requireEmail);
+      emailToggle.setAttribute("aria-pressed", String(requireEmail));
+      renderCards();
+    });
+
+    websiteToggle.addEventListener("click", () => {
+      requireWebsite = !requireWebsite;
+      websiteToggle.classList.toggle("active", requireWebsite);
+      websiteToggle.setAttribute("aria-pressed", String(requireWebsite));
+      renderCards();
+    });
+
+    resetFiltersBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      selectedFocus = "ALL";
+      decadeFilter.value = "ALL";
+      sortSelect.value = "NAME_ASC";
+      requireEmail = false;
+      requireWebsite = false;
+
+      focusPillButtons.forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-focus") === "ALL");
+      });
+      emailToggle.classList.remove("active");
+      emailToggle.setAttribute("aria-pressed", "false");
+      websiteToggle.classList.remove("active");
+      websiteToggle.setAttribute("aria-pressed", "false");
+      renderCards();
+    });
+
+    renderCards();
+  </script>
+</body>
+</html>
